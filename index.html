@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tracciamento Consegne</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      padding: 20px;
+      max-width: 600px;
+      margin: auto;
+      background-color: #f4f4f4;
+      color: #333;
+    }
+
+    h1, h2 {
+      color: #222;
+    }
+
+    .input-box, .buttons {
+      margin: 20px 0;
+    }
+
+    label {
+      display: block;
+      margin-top: 10px;
+    }
+
+    input, select, button {
+      margin-top: 5px;
+      padding: 10px;
+      font-size: 16px;
+      width: 100%;
+      box-sizing: border-box;
+      margin-bottom: 10px;
+    }
+
+    ul {
+      list-style-type: none;
+      padding-left: 0;
+    }
+
+    button {
+      background-color: #007bff;
+      color: white;
+      border: none;
+      cursor: pointer;
+    }
+
+    button:hover {
+      background-color: #0056b3;
+    }
+  </style>
+</head>
+<body>
+  <h1>📦 Tracciamento Consegne</h1>
+
+  <div class="input-box">
+    <label for="data">Data:</label>
+    <input type="date" id="data" />
+
+    <label for="pacchi">Pacchi consegnati:</label>
+    <input type="number" id="pacchi" min="0" />
+
+    <button onclick="aggiungiConsegna()">Aggiungi</button>
+  </div>
+
+  <h2>📊 Resoconto Mensile</h2>
+  <select id="meseSelezionato" onchange="aggiornaResoconto()"></select>
+  <div id="resoconto"></div>
+
+  <div class="buttons">
+    <button onclick="salvaDati()">💾 Salva dati</button>
+    <button onclick="scaricaJSON()">⬇️ Esporta JSON</button>
+  </div>
+
+  <script>
+    let consegne = JSON.parse(localStorage.getItem("consegne")) || {};
+
+    function aggiornaMeseSelect() {
+      const select = document.getElementById("meseSelezionato");
+      select.innerHTML = "";
+
+      const mesi = Object.keys(consegne).sort();
+      mesi.forEach(mese => {
+        const option = document.createElement("option");
+        option.value = mese;
+        option.textContent = mese;
+        select.appendChild(option);
+      });
+
+      if (mesi.length > 0) {
+        select.value = mesi[mesi.length - 1]; // Ultimo mese
+        aggiornaResoconto();
+      }
+    }
+
+    function aggiungiConsegna() {
+      const data = document.getElementById("data").value;
+      const pacchi = parseInt(document.getElementById("pacchi").value);
+
+      if (!data || isNaN(pacchi)) {
+        alert("⚠️ Inserisci una data valida e il numero di pacchi.");
+        return;
+      }
+
+      const mese = data.substring(0, 7); // "YYYY-MM"
+
+      if (!consegne[mese]) consegne[mese] = {};
+      consegne[mese][data] = pacchi;
+
+      localStorage.setItem("consegne", JSON.stringify(consegne));
+      aggiornaMeseSelect();
+    }
+
+    function aggiornaResoconto() {
+      const mese = document.getElementById("meseSelezionato").value;
+      const dati = consegne[mese] || {};
+
+      let totalePacchi = 0;
+      let giorniLavorati = 0;
+
+      let html = "<ul>";
+      for (const giorno in dati) {
+        const pacchi = dati[giorno];
+        totalePacchi += pacchi;
+        giorniLavorati++;
+        html += `<li><strong>${giorno}</strong>: ${pacchi} pacchi</li>`;
+      }
+      html += "</ul>";
+
+      const guadagno = giorniLavorati * 50;
+
+      html += `<p><strong>Totale pacchi:</strong> ${totalePacchi}</p>`;
+      html += `<p><strong>Giorni lavorati:</strong> ${giorniLavorati}</p>`;
+      html += `<p><strong>Guadagno mensile:</strong> €${guadagno}</p>`;
+
+      document.getElementById("resoconto").innerHTML = html;
+    }
+
+    function salvaDati() {
+      localStorage.setItem("consegne", JSON.stringify(consegne));
+      alert("✅ Dati salvati nel browser.");
+    }
+
+    function scaricaJSON() {
+      const dati = JSON.stringify(consegne, null, 2);
+      const blob = new Blob([dati], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "consegne.json";
+      a.click();
+
+      URL.revokeObjectURL(url);
+    }
+
+    window.onload = aggiornaMeseSelect;
+  </script>
+</body>
+</html>
